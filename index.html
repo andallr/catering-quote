@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catering Quote Builder</title>
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:      #1a2744;
+      --navy-mid:  #243259;
+      --navy-light:#2e3f6e;
+      --gold:      #c9a84c;
+      --gold-light:#e0c070;
+      --gold-pale: #fdf6e3;
+      --white:     #ffffff;
+      --off-white: #f8f7f4;
+      --border:    #ddd5c0;
+      --text:      #1f2937;
+      --text-muted:#6b7280;
+      --red:       #dc2626;
+      --green:     #16a34a;
+      --radius:    6px;
+      --shadow:    0 2px 12px rgba(26,39,68,.10);
+      --shadow-lg: 0 6px 30px rgba(26,39,68,.16);
+    }
+
+    html { font-size: 16px; }
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: var(--off-white);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* ─── Top Bar ───────────────────────────────────────────────────────── */
+    #topbar {
+      background: var(--navy);
+      color: var(--white);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    }
+    #topbar .brand {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: var(--gold);
+    }
+    #topbar .brand span { color: var(--white); font-weight: 300; }
+    #topbar .actions { display: flex; gap: 10px; }
+
+    /* ─── Buttons ───────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 16px;
+      border: none; border-radius: var(--radius);
+      font-family: inherit; font-size: .82rem; font-weight: 600;
+      letter-spacing: .03em; cursor: pointer;
+      transition: opacity .15s, transform .1s;
+      text-transform: uppercase;
+    }
+    .btn:hover { opacity: .88; }
+    .btn:active { transform: scale(.97); }
+    .btn-gold    { background: var(--gold); color: var(--navy); }
+    .btn-outline { background: transparent; color: var(--gold); border: 1.5px solid var(--gold); }
+    .btn-navy    { background: var(--navy); color: var(--white); }
+    .btn-ghost   { background: rgba(255,255,255,.08); color: var(--white); border: 1px solid rgba(255,255,255,.2); }
+    .btn-danger  { background: #fee2e2; color: var(--red); border: 1px solid #fca5a5; }
+    .btn-sm      { padding: 5px 11px; font-size: .75rem; }
+
+    /* ─── Layout ────────────────────────────────────────────────────────── */
+    #app {
+      max-width: 960px;
+      margin: 32px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      align-items: start;
+    }
+    #col-main { display: flex; flex-direction: column; gap: 20px; }
+    #col-side  { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 72px; }
+
+    /* ─── Cards ─────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      background: var(--navy);
+      color: var(--white);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-header h2 {
+      font-size: .95rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .card-header .badge {
+      background: var(--gold);
+      color: var(--navy);
+      font-size: .7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      letter-spacing: .04em;
+    }
+    .card-body { padding: 20px; }
+
+    /* ─── Form Fields ───────────────────────────────────────────────────── */
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .field-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .field-full { grid-column: 1 / -1; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--text-muted);
+    }
+    .field input, .field select, .field textarea {
+      font-family: inherit;
+      font-size: .92rem;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--text);
+      transition: border-color .15s;
+      width: 100%;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201,168,76,.15);
+    }
+    .field textarea { resize: vertical; min-height: 80px; }
+
+    /* ─── Menu Table ────────────────────────────────────────────────────── */
+    .menu-table { width: 100%; border-collapse: collapse; }
+    .menu-table thead tr {
+      border-bottom: 2px solid var(--navy);
+    }
+    .menu-table th {
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .menu-table th:last-child { text-align: right; width: 80px; }
+    .menu-table th.right { text-align: right; }
+    .menu-table tbody tr {
+      border-bottom: 1px solid #f0ebe0;
+      transition: background .1s;
+    }
+    .menu-table tbody tr:hover { background: var(--gold-pale); }
+    .menu-table td { padding: 8px 10px; vertical-align: middle; }
+    .menu-table td input {
+      font-family: inherit;
+      font-size: .9rem;
+      padding: 6px 8px;
+      border: 1.5px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      width: 100%;
+      transition: border-color .15s, background .15s;
+    }
+    .menu-table td input:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: var(--white);
+    }
+    .menu-table td.subtotal {
+      text-align: right;
+      font-weight: 600;
+      color: var(--navy);
+      font-size: .9rem;
+      white-space: nowrap;
+    }
+    .menu-table td.actions-cell { text-align: right; }
+    .btn-icon {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-muted); font-size: 1rem; padding: 2px 4px;
+      border-radius: 3px; transition: color .1s, background .1s;
+      line-height: 1;
+    }
+    .btn-icon:hover { color: var(--red); background: #fee2e2; }
+    .section-divider {
+      font-size: .7rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--gold);
+      padding: 10px 10px 4px;
+      border-bottom: 1px solid var(--gold-pale);
+    }
+    .add-row-bar {
+      display: flex; gap: 8px; padding: 12px 0 4px;
+    }
+
+    /* ─── Fees Section ──────────────────────────────────────────────────── */
+    .fee-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 12px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0ebe0;
+    }
+    .fee-row:last-child { border-bottom: none; }
+    .fee-row .fee-label {
+      font-size: .85rem; font-weight: 600; color: var(--text);
+    }
+    .fee-row .fee-input {
+      font-family: inherit; font-size: .88rem;
+      padding: 6px 10px; border: 1.5px solid var(--border);
+      border-radius: 4px; width: 90px; text-align: right;
+      transition: border-color .15s;
+    }
+    .fee-row .fee-input:focus {
+      outline: none; border-color: var(--gold);
+    }
+    .fee-row .fee-total {
+      font-size: .88rem; font-weight: 700; color: var(--navy);
+      min-width: 80px; text-align: right;
+    }
+    .toggle-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 0;
+    }
+    .toggle-label {
+      font-size: .85rem; font-weight: 600; flex: 1;
+    }
+
+    /* Toggle switch */
+    .toggle { position: relative; display: inline-block; width: 40px; height: 22px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0; background: #d1d5db;
+      border-radius: 22px; cursor: pointer; transition: background .2s;
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute;
+      height: 16px; width: 16px; left: 3px; bottom: 3px;
+      background: white; border-radius: 50%; transition: transform .2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,.2);
+    }
+    .toggle input:checked + .toggle-slider { background: var(--gold); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+    /* ─── Summary Card ──────────────────────────────────────────────────── */
+    .summary-line {
+      display: flex; justify-content: space-between;
+      align-items: baseline; padding: 9px 0;
+      border-bottom: 1px solid #f0ebe0;
+      font-size: .92rem;
+    }
+    .summary-line:last-child { border-bottom: none; }
+    .summary-line .s-label { color: var(--text-muted); font-size: .85rem; }
+    .summary-line .s-value { font-weight: 600; color: var(--navy); }
+    .summary-grand {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 14px 0 10px;
+      border-top: 2.5px solid var(--navy);
+      margin-top: 6px;
+    }
+    .summary-grand .grand-label {
+      font-size: 1rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--navy);
+    }
+    .summary-grand .grand-value {
+      font-size: 1.4rem; font-weight: 700; color: var(--navy);
+    }
+    .per-person {
+      text-align: right; font-size: .8rem; color: var(--text-muted);
+      margin-top: -4px; padding-bottom: 12px;
+    }
+    .min-guarantee-flag {
+      background: #fef2f2; border: 1.5px solid #fca5a5;
+      border-radius: 6px; padding: 10px 14px; margin-top: 10px;
+      font-size: .82rem; color: var(--red); font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .min-guarantee-ok {
+      background: #f0fdf4; border: 1.5px solid #86efac;
+      border-radius: 6px; padding: 10px 14px; margin-top: 10px;
+      font-size: .82rem; color: var(--green); font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .copy-total-btn {
+      width: 100%; margin-top: 14px; justify-content: center;
+    }
+    #copy-feedback {
+      text-align: center; font-size: .78rem;
+      color: var(--green); margin-top: 6px;
+      min-height: 18px;
+    }
+
+    /* ─── Minimum Guarantee Card ────────────────────────────────────────── */
+    .min-config {
+      display: flex; gap: 12px; align-items: center; margin-top: 10px;
+    }
+    .min-config .field { flex: 1; }
+
+    /* ─── Print Styles ──────────────────────────────────────────────────── */
+    @media print {
+      body { background: white; padding: 0; }
+      #topbar, .no-print { display: none !important; }
+      #app {
+        display: block; max-width: 100%; margin: 0; padding: 0;
+        grid-template-columns: none;
+      }
+      #col-side { position: static; }
+      .card { box-shadow: none; border: 1px solid #ddd; page-break-inside: avoid; }
+      .card-header { background: var(--navy) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .menu-table td input {
+        border: none; background: transparent; padding: 2px 0;
+      }
+      .btn-icon, .add-row-bar, #col-side .btn { display: none !important; }
+      .fee-row .fee-input {
+        border: none; background: transparent;
+      }
+      #copy-feedback { display: none; }
+      .toggle-row .toggle { display: none; }
+      @page { margin: 18mm 16mm; }
+    }
+
+    /* ─── Responsive ────────────────────────────────────────────────────── */
+    @media (max-width: 720px) {
+      #app { grid-template-columns: 1fr; }
+      #col-side { position: static; }
+      .field-grid { grid-template-columns: 1fr; }
+      .field-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ─── Utilities ─────────────────────────────────────────────────────── */
+    .text-gold { color: var(--gold); }
+    .text-navy { color: var(--navy); }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 14px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="brand">✦ <span>Catering</span> Quote Builder</div>
+  <div class="actions">
+    <button class="btn btn-ghost btn-sm no-print" onclick="clearQuote()">↺ New Quote</button>
+    <button class="btn btn-ghost btn-sm no-print" onclick="window.print()">⎙ Print / Export PDF</button>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- ═══ LEFT COLUMN ══════════════════════════════════════════════════ -->
+  <div id="col-main">
+
+    <!-- EVENT INFO -->
+    <div class="card" id="card-event">
+      <div class="card-header"><h2>Event Information</h2></div>
+      <div class="card-body">
+        <div class="field-grid">
+          <div class="field field-full">
+            <label>Client / Organization Name</label>
+            <input type="text" id="client-name" placeholder="e.g. Smith-Johnson Wedding" oninput="save()" />
+          </div>
+          <div class="field">
+            <label>Event Date</label>
+            <input type="date" id="event-date" oninput="save()" />
+          </div>
+          <div class="field">
+            <label>Event Type</label>
+            <select id="event-type" onchange="save()">
+              <option value="">Select type…</option>
+              <option>Wedding</option>
+              <option>Corporate</option>
+              <option>Social / Cocktail</option>
+              <option>Gala / Fundraiser</option>
+              <option>Birthday / Milestone</option>
+              <option>Holiday Party</option>
+              <option>Conference</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Venue / Location</label>
+            <input type="text" id="venue" placeholder="e.g. The River House Ballroom" oninput="save()" />
+          </div>
+          <div class="field">
+            <label>Guest Count</label>
+            <input type="number" id="guest-count" min="1" placeholder="120" oninput="recalculate(); save()" />
+          </div>
+          <div class="field">
+            <label>Quote Prepared By</label>
+            <input type="text" id="prepared-by" placeholder="Your name / company" oninput="save()" />
+          </div>
+          <div class="field field-full">
+            <label>Notes / Special Requests</label>
+            <textarea id="notes" placeholder="Dietary restrictions, room setup preferences, timeline, special instructions…" oninput="save()"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MENU BUILDER -->
+    <div class="card" id="card-menu">
+      <div class="card-header">
+        <h2>Menu &amp; Packages</h2>
+        <span class="badge" id="item-count-badge">0 items</span>
+      </div>
+      <div class="card-body">
+        <table class="menu-table">
+          <thead>
+            <tr>
+              <th style="width:38%">Item / Course</th>
+              <th class="right" style="width:18%">Per-Person $</th>
+              <th class="right" style="width:14%">Qty / Portions</th>
+              <th class="right" style="width:18%">Subtotal</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="menu-tbody"></tbody>
+        </table>
+        <div class="add-row-bar no-print">
+          <button class="btn btn-outline btn-sm" onclick="addMenuItem('food')">+ Food Item</button>
+          <button class="btn btn-outline btn-sm" onclick="addMenuItem('beverage')">+ Beverage</button>
+          <button class="btn btn-outline btn-sm" onclick="addMenuItem('package')">+ Package</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SERVICE FEES -->
+    <div class="card" id="card-fees">
+      <div class="card-header"><h2>Service Fees &amp; Labor</h2></div>
+      <div class="card-body">
+
+        <!-- Staffing -->
+        <div class="section-divider">Staffing</div>
+        <div class="fee-row">
+          <div class="fee-label">Service Staff</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input class="fee-input" type="number" id="staff-hours" min="0" step=".5" placeholder="hrs" oninput="recalculate(); save()" style="width:70px" />
+            <span style="font-size:.8rem;color:var(--text-muted)">hrs ×</span>
+            <input class="fee-input" type="number" id="staff-rate" min="0" step="1" placeholder="$/hr" oninput="recalculate(); save()" style="width:70px" />
+            <span style="font-size:.8rem;color:var(--text-muted)">/hr</span>
+          </div>
+          <div class="fee-total" id="staff-total">$0.00</div>
+          <div></div>
+        </div>
+        <div class="fee-row">
+          <div class="fee-label">Event Captain / Supervisor</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input class="fee-input" type="number" id="captain-hours" min="0" step=".5" placeholder="hrs" oninput="recalculate(); save()" style="width:70px" />
+            <span style="font-size:.8rem;color:var(--text-muted)">hrs ×</span>
+            <input class="fee-input" type="number" id="captain-rate" min="0" step="1" placeholder="$/hr" oninput="recalculate(); save()" style="width:70px" />
+            <span style="font-size:.8rem;color:var(--text-muted)">/hr</span>
+          </div>
+          <div class="fee-total" id="captain-total">$0.00</div>
+          <div></div>
+        </div>
+
+        <!-- Rentals -->
+        <div class="section-divider mt-3">Rentals &amp; Equipment</div>
+        <div class="fee-row">
+          <div class="fee-label">Linen &amp; Table Rentals</div>
+          <div></div>
+          <input class="fee-input" type="number" id="linen-fee" min="0" step="1" placeholder="$0" oninput="recalculate(); save()" />
+          <div class="fee-total" id="linen-total">$0.00</div>
+        </div>
+        <div class="fee-row">
+          <div class="fee-label">Serviceware / Equipment Rental</div>
+          <div></div>
+          <input class="fee-input" type="number" id="equip-fee" min="0" step="1" placeholder="$0" oninput="recalculate(); save()" />
+          <div class="fee-total" id="equip-total">$0.00</div>
+        </div>
+
+        <!-- Setup -->
+        <div class="section-divider mt-3">Setup &amp; Operations</div>
+        <div class="fee-row">
+          <div class="fee-label">Setup &amp; Breakdown</div>
+          <div></div>
+          <input class="fee-input" type="number" id="setup-fee" min="0" step="1" placeholder="$0" oninput="recalculate(); save()" />
+          <div class="fee-total" id="setup-total">$0.00</div>
+        </div>
+        <div class="fee-row">
+          <div class="fee-label">Kitchen / Chef Fee</div>
+          <div></div>
+          <input class="fee-input" type="number" id="kitchen-fee" min="0" step="1" placeholder="$0" oninput="recalculate(); save()" />
+          <div class="fee-total" id="kitchen-total">$0.00</div>
+        </div>
+        <div class="fee-row">
+          <div class="fee-label">Delivery / Transport</div>
+          <div></div>
+          <input class="fee-input" type="number" id="delivery-fee" min="0" step="1" placeholder="$0" oninput="recalculate(); save()" />
+          <div class="fee-total" id="delivery-total">$0.00</div>
+        </div>
+
+        <!-- Gratuity -->
+        <div class="section-divider mt-3">Gratuity</div>
+        <div class="toggle-row">
+          <span class="toggle-label">Include Gratuity</span>
+          <label class="toggle">
+            <input type="checkbox" id="gratuity-toggle" onchange="recalculate(); save()" />
+            <span class="toggle-slider"></span>
+          </label>
+          <input class="fee-input" type="number" id="gratuity-pct" min="0" max="30" step="1" value="20" placeholder="%" oninput="recalculate(); save()" style="width:65px" />
+          <span style="font-size:.82rem;color:var(--text-muted)">%</span>
+          <div class="fee-total" id="gratuity-total">$0.00</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /col-main -->
+
+  <!-- ═══ RIGHT COLUMN ═════════════════════════════════════════════════ -->
+  <div id="col-side">
+
+    <!-- QUOTE SUMMARY -->
+    <div class="card" id="card-summary">
+      <div class="card-header"><h2>Quote Summary</h2></div>
+      <div class="card-body">
+
+        <div class="summary-line">
+          <span class="s-label">Menu Subtotal</span>
+          <span class="s-value" id="s-menu-sub">$0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="s-label">Service Fees</span>
+          <span class="s-value" id="s-fees-sub">$0.00</span>
+        </div>
+        <div class="summary-line" id="s-gratuity-line" style="display:none">
+          <span class="s-label">Gratuity</span>
+          <span class="s-value" id="s-gratuity">$0.00</span>
+        </div>
+
+        <div style="margin: 12px 0 6px; display:flex; align-items:center; gap:10px">
+          <div class="field" style="flex:1">
+            <label>Tax Rate (%)</label>
+            <input type="number" id="tax-rate" min="0" max="30" step=".1" value="8.25" placeholder="%" oninput="recalculate(); save()" />
+          </div>
+          <div style="padding-top:18px; font-size:.85rem; color:var(--text-muted)">→</div>
+          <div style="padding-top:18px; font-weight:700; color:var(--navy); font-size:.9rem" id="s-tax-amt">$0.00</div>
+        </div>
+
+        <div class="summary-grand">
+          <span class="grand-label">Grand Total</span>
+          <span class="grand-value" id="s-grand">$0.00</span>
+        </div>
+        <div class="per-person" id="s-per-person">— per person</div>
+
+        <!-- Min Guarantee -->
+        <div id="min-guarantee-status"></div>
+
+        <button class="btn btn-gold copy-total-btn no-print" onclick="copyTotal()">⎘ Copy Total to Clipboard</button>
+        <div id="copy-feedback"></div>
+      </div>
+    </div>
+
+    <!-- MINIMUM GUARANTEE -->
+    <div class="card no-print" id="card-min">
+      <div class="card-header"><h2>Minimum Guarantee</h2></div>
+      <div class="card-body">
+        <div class="toggle-row">
+          <span class="toggle-label">Enable Minimum</span>
+          <label class="toggle">
+            <input type="checkbox" id="min-toggle" onchange="recalculate(); save()" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div id="min-config-area" class="hidden">
+          <div class="field">
+            <label>Minimum Contract Amount ($)</label>
+            <input type="number" id="min-amount" min="0" step="100" placeholder="e.g. 5000" oninput="recalculate(); save()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAX / SETTINGS -->
+    <div class="card no-print" id="card-tax">
+      <div class="card-header"><h2>Quote Settings</h2></div>
+      <div class="card-body">
+        <div class="field">
+          <label>Quote Number</label>
+          <input type="text" id="quote-number" placeholder="e.g. QTE-2026-042" oninput="save()" />
+        </div>
+        <div class="field mt-2">
+          <label>Quote Valid Until</label>
+          <input type="date" id="quote-valid" oninput="save()" />
+        </div>
+        <div class="field mt-2">
+          <label>Deposit Required (%)</label>
+          <input type="number" id="deposit-pct" min="0" max="100" step="5" value="25" placeholder="%" oninput="recalculate(); save()" />
+        </div>
+        <div class="summary-line mt-3" style="border-top: 1.5px solid var(--border); padding-top:14px;">
+          <span class="s-label">Deposit Due</span>
+          <span class="s-value" id="s-deposit">$0.00</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /col-side -->
+
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════════════════ */
+let menuItems = [];
+let nextId = 1;
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MENU ITEM CRUD
+═══════════════════════════════════════════════════════════════════════ */
+function addMenuItem(type = 'food', data = null) {
+  const id = nextId++;
+  const item = data || {
+    id,
+    type,
+    name: '',
+    price: '',
+    qty: '',
+  };
+  if (!data) item.id = id;
+  menuItems.push(item);
+  renderMenuRow(item);
+  updateItemCount();
+  recalculate();
+}
+
+function renderMenuRow(item) {
+  const tbody = document.getElementById('menu-tbody');
+
+  // Check for section divider
+  const prevItems = menuItems.filter(i => i.id < item.id);
+  const prevType = prevItems.length ? prevItems[prevItems.length - 1].type : null;
+  if (item.type !== prevType) {
+    const divRow = document.createElement('tr');
+    divRow.className = 'section-divider-row';
+    divRow.id = `divider-${item.type}-${item.id}`;
+    divRow.innerHTML = `<td colspan="5" class="section-divider">${capitalize(item.type)}</td>`;
+    tbody.appendChild(divRow);
+  }
+
+  const tr = document.createElement('tr');
+  tr.id = `row-${item.id}`;
+  tr.dataset.itemId = item.id;
+  tr.innerHTML = `
+    <td><input type="text" placeholder="${item.type === 'food' ? 'e.g. Filet Mignon Station' : item.type === 'beverage' ? 'e.g. Open Bar Package' : 'e.g. 3-Course Dinner Package'}" value="${esc(item.name)}" onchange="updateItem(${item.id},'name',this.value)" /></td>
+    <td><input type="number" min="0" step=".01" placeholder="0.00" value="${item.price}" style="text-align:right" onchange="updateItem(${item.id},'price',this.value)" /></td>
+    <td><input type="number" min="0" step="1" placeholder="1" value="${item.qty}" style="text-align:right" onchange="updateItem(${item.id},'qty',this.value)" /></td>
+    <td class="subtotal" id="sub-${item.id}">$0.00</td>
+    <td class="actions-cell no-print"><button class="btn-icon" onclick="removeItem(${item.id})" title="Remove">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+  updateRowSubtotal(item.id);
+}
+
+function updateItem(id, field, value) {
+  const item = menuItems.find(i => i.id === id);
+  if (!item) return;
+  item[field] = value;
+  updateRowSubtotal(id);
+  recalculate();
+  save();
+}
+
+function updateRowSubtotal(id) {
+  const item = menuItems.find(i => i.id === id);
+  if (!item) return;
+  const guests = +document.getElementById('guest-count').value || 0;
+  const price = +item.price || 0;
+  const qty = +item.qty || guests || 1;
+  const sub = price * qty;
+  const el = document.getElementById(`sub-${id}`);
+  if (el) el.textContent = fmt(sub);
+}
+
+function removeItem(id) {
+  menuItems = menuItems.filter(i => i.id !== id);
+  // Remove row
+  const row = document.getElementById(`row-${id}`);
+  if (row) row.remove();
+  // Clean up orphaned dividers
+  cleanDividers();
+  updateItemCount();
+  recalculate();
+  save();
+}
+
+function cleanDividers() {
+  document.querySelectorAll('.section-divider-row').forEach(div => div.remove());
+  // Re-render dividers based on current order
+  const tbody = document.getElementById('menu-tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr[data-item-id]'));
+  let lastType = null;
+  rows.forEach(row => {
+    const id = +row.dataset.itemId;
+    const item = menuItems.find(i => i.id === id);
+    if (!item) return;
+    if (item.type !== lastType) {
+      const divRow = document.createElement('tr');
+      divRow.className = 'section-divider-row';
+      divRow.innerHTML = `<td colspan="5" class="section-divider">${capitalize(item.type)}</td>`;
+      tbody.insertBefore(divRow, row);
+      lastType = item.type;
+    } else {
+      lastType = item.type;
+    }
+  });
+}
+
+function updateItemCount() {
+  document.getElementById('item-count-badge').textContent = `${menuItems.length} item${menuItems.length !== 1 ? 's' : ''}`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   RECALCULATE TOTALS
+═══════════════════════════════════════════════════════════════════════ */
+function recalculate() {
+  const guests = +document.getElementById('guest-count').value || 0;
+
+  // Update all row subtotals
+  menuItems.forEach(item => updateRowSubtotal(item.id));
+
+  // Menu subtotal
+  const menuSub = menuItems.reduce((sum, item) => {
+    const price = +item.price || 0;
+    const qty = +item.qty || guests || 1;
+    return sum + price * qty;
+  }, 0);
+
+  // Staffing
+  const staffHrs  = +document.getElementById('staff-hours').value   || 0;
+  const staffRate = +document.getElementById('staff-rate').value    || 0;
+  const staffTotal = staffHrs * staffRate;
+  document.getElementById('staff-total').textContent = fmt(staffTotal);
+
+  const capHrs   = +document.getElementById('captain-hours').value  || 0;
+  const capRate  = +document.getElementById('captain-rate').value   || 0;
+  const capTotal = capHrs * capRate;
+  document.getElementById('captain-total').textContent = fmt(capTotal);
+
+  // Flat fees
+  const linenFee    = +document.getElementById('linen-fee').value    || 0;
+  const equipFee    = +document.getElementById('equip-fee').value    || 0;
+  const setupFee    = +document.getElementById('setup-fee').value    || 0;
+  const kitchenFee  = +document.getElementById('kitchen-fee').value  || 0;
+  const deliveryFee = +document.getElementById('delivery-fee').value || 0;
+
+  document.getElementById('linen-total').textContent    = fmt(linenFee);
+  document.getElementById('equip-total').textContent    = fmt(equipFee);
+  document.getElementById('setup-total').textContent    = fmt(setupFee);
+  document.getElementById('kitchen-total').textContent  = fmt(kitchenFee);
+  document.getElementById('delivery-total').textContent = fmt(deliveryFee);
+
+  const feesTotal = staffTotal + capTotal + linenFee + equipFee + setupFee + kitchenFee + deliveryFee;
+
+  // Gratuity
+  const gratuityOn  = document.getElementById('gratuity-toggle').checked;
+  const gratuityPct = +document.getElementById('gratuity-pct').value || 0;
+  const gratuityAmt = gratuityOn ? (menuSub + feesTotal) * (gratuityPct / 100) : 0;
+  document.getElementById('gratuity-total').textContent = fmt(gratuityAmt);
+  const gratuityLine = document.getElementById('s-gratuity-line');
+  if (gratuityOn) {
+    gratuityLine.style.display = '';
+    document.getElementById('s-gratuity').textContent = fmt(gratuityAmt);
+  } else {
+    gratuityLine.style.display = 'none';
+  }
+
+  // Tax
+  const taxRate  = +document.getElementById('tax-rate').value || 0;
+  const taxBase  = menuSub + feesTotal + gratuityAmt;
+  const taxAmt   = taxBase * (taxRate / 100);
+  document.getElementById('s-tax-amt').textContent = fmt(taxAmt);
+
+  // Grand total
+  const grand = taxBase + taxAmt;
+
+  // Summary
+  document.getElementById('s-menu-sub').textContent  = fmt(menuSub);
+  document.getElementById('s-fees-sub').textContent  = fmt(feesTotal);
+  document.getElementById('s-grand').textContent     = fmt(grand);
+
+  const pp = guests > 0 ? grand / guests : 0;
+  document.getElementById('s-per-person').textContent = guests > 0
+    ? `${fmt(pp)} per person`
+    : '— per person';
+
+  // Deposit
+  const depositPct = +document.getElementById('deposit-pct').value || 0;
+  document.getElementById('s-deposit').textContent = fmt(grand * (depositPct / 100));
+
+  // Minimum guarantee
+  updateMinGuarantee(grand);
+}
+
+function updateMinGuarantee(grand) {
+  const minOn     = document.getElementById('min-toggle').checked;
+  const configDiv = document.getElementById('min-config-area');
+  const statusDiv = document.getElementById('min-guarantee-status');
+
+  if (minOn) {
+    configDiv.classList.remove('hidden');
+    const minAmt = +document.getElementById('min-amount').value || 0;
+    if (minAmt > 0) {
+      if (grand < minAmt) {
+        statusDiv.innerHTML = `<div class="min-guarantee-flag">⚠ Below minimum — quote is ${fmt(grand)}, minimum is ${fmt(minAmt)}</div>`;
+      } else {
+        statusDiv.innerHTML = `<div class="min-guarantee-ok">✓ Meets minimum guarantee (${fmt(grand)} ≥ ${fmt(minAmt)})</div>`;
+      }
+    } else {
+      statusDiv.innerHTML = '';
+    }
+  } else {
+    configDiv.classList.add('hidden');
+    statusDiv.innerHTML = '';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CLIPBOARD COPY
+═══════════════════════════════════════════════════════════════════════ */
+function copyTotal() {
+  const val = document.getElementById('s-grand').textContent;
+  navigator.clipboard.writeText(val).then(() => {
+    const fb = document.getElementById('copy-feedback');
+    fb.textContent = `✓ Copied ${val} to clipboard`;
+    setTimeout(() => fb.textContent = '', 2200);
+  }).catch(() => {
+    const fb = document.getElementById('copy-feedback');
+    fb.textContent = `Grand Total: ${val}`;
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PERSIST — localStorage
+═══════════════════════════════════════════════════════════════════════ */
+const LS_KEY = 'catering_quote_v2';
+
+function save() {
+  const data = {
+    fields: {
+      clientName:   document.getElementById('client-name').value,
+      eventDate:    document.getElementById('event-date').value,
+      eventType:    document.getElementById('event-type').value,
+      venue:        document.getElementById('venue').value,
+      guestCount:   document.getElementById('guest-count').value,
+      preparedBy:   document.getElementById('prepared-by').value,
+      notes:        document.getElementById('notes').value,
+      taxRate:      document.getElementById('tax-rate').value,
+      depositPct:   document.getElementById('deposit-pct').value,
+      quoteNumber:  document.getElementById('quote-number').value,
+      quoteValid:   document.getElementById('quote-valid').value,
+      staffHours:   document.getElementById('staff-hours').value,
+      staffRate:    document.getElementById('staff-rate').value,
+      captainHours: document.getElementById('captain-hours').value,
+      captainRate:  document.getElementById('captain-rate').value,
+      linenFee:     document.getElementById('linen-fee').value,
+      equipFee:     document.getElementById('equip-fee').value,
+      setupFee:     document.getElementById('setup-fee').value,
+      kitchenFee:   document.getElementById('kitchen-fee').value,
+      deliveryFee:  document.getElementById('delivery-fee').value,
+      gratuityOn:   document.getElementById('gratuity-toggle').checked,
+      gratuityPct:  document.getElementById('gratuity-pct').value,
+      minOn:        document.getElementById('min-toggle').checked,
+      minAmount:    document.getElementById('min-amount').value,
+    },
+    menuItems,
+    nextId,
+  };
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch(e) {}
+}
+
+function load() {
+  const raw = localStorage.getItem(LS_KEY);
+  if (!raw) return loadDemo();
+  try {
+    const data = JSON.parse(raw);
+    restoreFields(data.fields);
+    // Restore menu items
+    menuItems = [];
+    document.getElementById('menu-tbody').innerHTML = '';
+    if (data.menuItems && data.menuItems.length) {
+      data.menuItems.forEach(item => {
+        menuItems.push(item);
+        renderMenuRow(item);
+      });
+    }
+    nextId = data.nextId || (menuItems.length + 1);
+    updateItemCount();
+    recalculate();
+  } catch(e) { loadDemo(); }
+}
+
+function restoreFields(f) {
+  if (!f) return;
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+  const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+
+  set('client-name',   f.clientName);
+  set('event-date',    f.eventDate);
+  set('event-type',    f.eventType);
+  set('venue',         f.venue);
+  set('guest-count',   f.guestCount);
+  set('prepared-by',   f.preparedBy);
+  set('notes',         f.notes);
+  set('tax-rate',      f.taxRate !== undefined ? f.taxRate : '8.25');
+  set('deposit-pct',   f.depositPct !== undefined ? f.depositPct : '25');
+  set('quote-number',  f.quoteNumber);
+  set('quote-valid',   f.quoteValid);
+  set('staff-hours',   f.staffHours);
+  set('staff-rate',    f.staffRate);
+  set('captain-hours', f.captainHours);
+  set('captain-rate',  f.captainRate);
+  set('linen-fee',     f.linenFee);
+  set('equip-fee',     f.equipFee);
+  set('setup-fee',     f.setupFee);
+  set('kitchen-fee',   f.kitchenFee);
+  set('delivery-fee',  f.deliveryFee);
+  setChk('gratuity-toggle', f.gratuityOn);
+  set('gratuity-pct',  f.gratuityPct !== undefined ? f.gratuityPct : '20');
+  setChk('min-toggle', f.minOn);
+  set('min-amount',    f.minAmount);
+}
+
+function clearQuote() {
+  if (!confirm('Clear the current quote and start fresh?')) return;
+  localStorage.removeItem(LS_KEY);
+  menuItems = [];
+  nextId = 1;
+  document.getElementById('menu-tbody').innerHTML = '';
+  restoreFields({});
+  document.getElementById('tax-rate').value   = '8.25';
+  document.getElementById('deposit-pct').value = '25';
+  document.getElementById('gratuity-pct').value = '20';
+  updateItemCount();
+  recalculate();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   DEMO DATA
+═══════════════════════════════════════════════════════════════════════ */
+function loadDemo() {
+  const today = new Date();
+  const eventDate = new Date(today);
+  eventDate.setMonth(eventDate.getMonth() + 3);
+  const validDate = new Date(today);
+  validDate.setDate(validDate.getDate() + 30);
+
+  restoreFields({
+    clientName:   'Riverside Wedding — Smith & Johnson',
+    eventDate:    fmtDate(eventDate),
+    eventType:    'Wedding',
+    venue:        'The River House Ballroom',
+    guestCount:   '120',
+    preparedBy:   'Executive Catering Director',
+    notes:        '3-course plated dinner. Bride is vegetarian — requires vegetarian entrée option. Head table of 8. Cocktail hour in foyer starting at 6 PM.',
+    taxRate:      '8.25',
+    depositPct:   '25',
+    quoteNumber:  'QTE-2026-' + String(Math.floor(Math.random() * 900) + 100),
+    quoteValid:   fmtDate(validDate),
+    staffHours:   '8',
+    staffRate:    '28',
+    captainHours: '10',
+    captainRate:  '45',
+    linenFee:     '480',
+    equipFee:     '320',
+    setupFee:     '650',
+    kitchenFee:   '400',
+    deliveryFee:  '0',
+    gratuityOn:   true,
+    gratuityPct:  '20',
+    minOn:        true,
+    minAmount:    '12000',
+  });
+
+  // Menu items
+  const demoItems = [
+    { id: nextId++, type: 'food', name: 'Cocktail Hour — Passed Hors d\'Oeuvres', price: '18', qty: '120' },
+    { id: nextId++, type: 'food', name: 'First Course — Roasted Tomato Bisque', price: '14', qty: '120' },
+    { id: nextId++, type: 'food', name: 'Salad Course — Arugula & Pear', price: '12', qty: '120' },
+    { id: nextId++, type: 'food', name: 'Entrée — Filet Mignon (6 oz)', price: '68', qty: '96' },
+    { id: nextId++, type: 'food', name: 'Entrée — Pan-Seared Salmon', price: '52', qty: '16' },
+    { id: nextId++, type: 'food', name: 'Entrée — Mushroom Risotto (V)', price: '42', qty: '8' },
+    { id: nextId++, type: 'food', name: 'Wedding Cake & Dessert Station', price: '22', qty: '120' },
+    { id: nextId++, type: 'beverage', name: 'Cocktail Hour — Open Bar', price: '24', qty: '120' },
+    { id: nextId++, type: 'beverage', name: 'Dinner Wine Service (per bottle)', price: '38', qty: '24' },
+    { id: nextId++, type: 'beverage', name: 'Champagne Toast', price: '8', qty: '120' },
+    { id: nextId++, type: 'beverage', name: 'Non-Alcoholic Bar & Coffee Service', price: '12', qty: '120' },
+  ];
+
+  demoItems.forEach(item => { menuItems.push(item); renderMenuRow(item); });
+  updateItemCount();
+  recalculate();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════════════════════ */
+function fmt(n) {
+  return '$' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtDate(d) {
+  return d.toISOString().slice(0, 10);
+}
+function capitalize(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function esc(s) {
+  return (s || '').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', load);
+</script>
+</body>
+</html>
